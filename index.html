@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق محاسبة وإدارة متكاملة</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: "Arial", sans-serif;
+            background-color: #f0f0f0;
+            direction: rtl;
+        }
+        .wrapper {
+            display: flex;
+            height: 100vh;
+        }
+        .sidebar {
+            width: 240px;
+            background-color: #4d4ac7;
+            color: white;
+            padding-top: 20px;
+            box-shadow: -2px 0 4px rgba(0,0,0,0.1);
+            /* Enable scrolling if there are many navigation items */
+            overflow-y: auto;
+        }
+        .sidebar h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 20px;
+        }
+        .nav-item {
+            padding: 15px 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .nav-item:hover {
+            background-color: #3a39a8;
+        }
+        .nav-item.active {
+            background-color: #312f91;
+        }
+
+        /* Styles for dashboard metrics */
+        .dashboard-metrics {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        .metric-card {
+            flex: 1;
+            min-width: 200px;
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .metric-card h4 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        .metric-card p {
+            margin: 0;
+            font-size: 24px;
+            font-weight: bold;
+            color: #4d4ac7;
+        }
+
+        /* Mobile header for small screens */
+        .mobile-header {
+            display: none;
+            background-color: #4d4ac7;
+            color: white;
+            padding: 10px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .mobile-header button {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        .mobile-header .app-title {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .wrapper {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                display: none;
+                position: relative;
+            }
+            .sidebar.active {
+                display: block;
+            }
+            .content {
+                width: 100%;
+                height: calc(100vh - 50px);
+            }
+            .mobile-header {
+                display: flex;
+            }
+        }
+        .nav-item span.icon {
+            font-size: 20px;
+        }
+        .content {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .section {
+            display: none;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .section.active {
+            display: block;
+        }
+        h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .btn {
+            background-color: #4d4ac7;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn:hover {
+            background-color: #3a39a8;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        table th, table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+        table th {
+            background-color: #f7f7f7;
+            font-weight: bold;
+        }
+        /* Login overlay styling */
+        .login-section {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .login-section .form-group {
+            width: 100%;
+            max-width: 300px;
+        }
+        .login-section input {
+            width: 100%;
+        }
+        .action-buttons button {
+            margin: 0 2px;
+            padding: 5px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn-edit {
+            background-color: #ffc107;
+            color: #333;
+        }
+        .btn-delete {
+            background-color: #dc3545;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- Mobile header for small screens -->
+    <div class="mobile-header">
+        <button id="toggleSidebarBtn">☰</button>
+        <span class="app-title">MicroPOS</span>
+    </div>
+    <!-- Login overlay section -->
+    <div id="loginSection" class="login-section" style="display:none;">
+        <h2>تسجيل الدخول</h2>
+        <div class="form-group">
+            <label for="loginUsername">اسم المستخدم أو البريد الإلكتروني</label>
+            <input type="text" id="loginUsername" required>
+        </div>
+        <div class="form-group">
+            <label for="loginPassword">كلمة المرور</label>
+            <input type="password" id="loginPassword" required>
+        </div>
+        <button class="btn" onclick="loginUser()">دخول</button>
+        <p id="loginMessage" style="color: red; margin-top: 10px;"></p>
+    </div>
+
+    <div class="wrapper" id="appWrapper">
+        <div class="sidebar">
+            <h2>MicroPOS</h2>
+            <!-- Home navigation item -->
+            <div class="nav-item active" data-section="dashboard" onclick="showSection('dashboard')"><span class="icon">🏠</span><span>الواجهة الرئيسية</span></div>
+            <div class="nav-item" data-section="customers" onclick="showSection('customers')"><span class="icon">👤</span><span>إدارة العملاء</span></div>
+            <div class="nav-item" data-section="suppliers" onclick="showSection('suppliers')"><span class="icon">🤝</span><span>إدارة الموردين</span></div>
+            <div class="nav-item" data-section="sales" onclick="showSection('sales')"><span class="icon">🛍️</span><span>إدارة عمليات البيع</span></div>
+            <div class="nav-item" data-section="purchases" onclick="showSection('purchases')"><span class="icon">🛒</span><span>إدارة عمليات الشراء</span></div>
+            <div class="nav-item" data-section="payments" onclick="showSection('payments')"><span class="icon">💳</span><span>إدارة الدفعات</span></div>
+            <div class="nav-item" data-section="reports" onclick="showSection('reports')"><span class="icon">📑</span><span>إدارة التقارير</span></div>
+            <div class="nav-item" data-section="statements" onclick="showSection('statements')"><span class="icon">📄</span><span>إدارة كشف الحساب</span></div>
+            <div class="nav-item" data-section="users" onclick="showSection('users')"><span class="icon">👥</span><span>إدارة المستخدمين</span></div>
+            <div class="nav-item" data-section="inventory" onclick="showSection('inventory')"><span class="icon">📦</span><span>إدارة المخازن</span></div>
+            <div class="nav-item" data-section="cheques" onclick="showSection('chequesSection')"><span class="icon">🧾</span><span>إدارة الشيكات</span></div>
+            <div class="nav-item" data-section="backup" onclick="showSection('backup')"><span class="icon">💾</span><span>النسخ الاحتياطي</span></div>
+        </div>
+        <div class="content">
+            <!-- Dashboard Section -->
+            <div id="dashboard" class="section active">
+                <h3>الواجهة الرئيسية</h3>
+                <div class="dashboard-metrics">
+                    <div class="metric-card">
+                        <h4>المبيعات اليومية</h4>
+                        <p id="dailySales">0</p>
+                    </div>
+                    <div class="metric-card">
+                        <h4>المشتريات اليومية</h4>
+                        <p id="dailyPurchases">0</p>
+                    </div>
+                    <div class="metric-card">
+                        <h4>الأرباح بعد المصاريف</h4>
+                        <p id="dailyProfit">0</p>
+                    </div>
+                </div>
+            </div>
+            <!-- Customer Management Section -->
+            <div id="customers" class="section">
+                <h3>إدارة العملاء</h3>
+                <form onsubmit="event.preventDefault(); addCustomer();">
+                    <div class="form-group">
+                        <label for="customerName">اسم العميل</label>
+                        <input type="text" id="customerName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="customerPhone">رقم الهاتف</label>
+                        <input type="text" id="customerPhone" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="customerAddress">العنوان</label>
+                        <input type="text" id="customerAddress">
+                    </div>
+                    <button type="submit" class="btn">إضافة عميل</button>
+                </form>
+                <table id="customerTable">
+                    <thead>
+                        <tr>
+                            <th>اسم العميل</th>
+                            <th>رقم الهاتف</th>
+                            <th>العنوان</th>
+                            <th>إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="4">لا توجد بيانات</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- Supplier Management Section -->
+            <div id="suppliers" class="section">
+                <h3>إدارة الموردين</h3>
+                <form onsubmit="event.preventDefault(); addSupplier();">
+                    <div class="form-group">
+                        <label for="supplierName">اسم المورد</label>
+                        <input type="text" id="supplierName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="supplierPhone">رقم الهاتف</label>
+                        <input type="text" id="supplierPhone" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="supplierAddress">العنوان</label>
+                        <input type="text" id="supplierAddress">
+                    </div>
+                    <button type="submit" class="btn">إضافة مورد</button>
+                </form>
+                <table id="supplierTable">
+                    <thead>
+                        <tr>
+                            <th>اسم المورد</th>
+                            <th>رقم الهاتف</th>
+                            <th>العنوان</th>
+                            <th>إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="4">لا توجد بيانات</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- Sales Operations Section -->
+            <div id="sales" class="section">
+                <h3>إدارة عمليات البيع</h3>
+                <form onsubmit="event.preventDefault(); addSale();">
+                    <div class="form-group">
+                        <label for="saleCustomerSelect">اسم العميل</label>
+                        <select id="saleCustomerSelect" required>
+                            <option value="" disabled selected>اختر عميل</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="saleItem">المنتج</label>
+                        <input type="text" id="saleItem" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="saleQuantity">الكمية</label>
+                        <input type="number" id="saleQuantity" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="salePrice">السعر</label>
+                        <input type="number" id="salePrice" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="salePaymentType">طريقة الدفع</label>
+                        <select id="salePaymentType" required onchange="toggleSaleChequeFields()">
+                            <option value="cash">كاش</option>
+                            <option value="delayed">آجل</option>
+                            <option value="cheque">شيك</option>
+                        </select>
+                    </div>
+                    <div id="saleChequeFields" style="display:none;">
+                        <div class="form-group">
+                            <label for="saleChequeNumber">رقم الشيك</label>
+                            <input type="text" id="saleChequeNumber">
+                        </div>
+                        <div class="form-group">
+                            <label for="saleChequeDue">تاريخ الاستحقاق</label>
+                            <input type="date" id="saleChequeDue">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn">إضافة عملية بيع</button>
+                </form>
+                <table id="salesTable">
+                    <thead>
+                        <tr>
+                            <th>رقم الفاتورة</th>
+                            <th>العميل</th>
+                            <th>المنتج</th>
+                            <th>الكمية</th>
+                            <th>السعر</th>
+                            <th>الإجمالي</th>
+                            <th>طريقة الدفع</th>
+                            <th>التاريخ</th>
+                            <th>إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="8">لا توجد بيانات</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- Purchase Operations Section -->
+            <div id="purchases" class="section">
+                <h3>إدارة عمليات الشراء</h3>
+                <form onsubmit="event.preventDefault(); addPurchase();">
+                    <div class="form-group">
+                        <label for="purchaseSupplierSelect">اسم المورد</label>
+                        <select id="purchaseSupplierSelect" required>
+                            <option value="" disabled selected>اختر مورد</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="purchaseItem">المنتج</label>
+                        <input type="text" id="purchaseItem" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="purchaseQuantity">الكمية</label>
+                        <input type="number" id="purchaseQuantity" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="purchasePrice">السعر</label>
+                        <input type="number" id="purchasePrice" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="purchasePaymentType">طريقة الدفع</label>
+                        <select id="purchasePaymentType" required onchange="togglePurchaseChequeFields()">
+                            <option value="cash">كاش</option>
+                            <option value="delayed">آجل</option>
+                            <option value="cheque">شيك</option>
+                        </select>
+                    </div>
+                    <div id="purchaseChequeFields" style="display:none;">
+                        <div class="form-group">
+                            <label for="purchaseChequeNumber">رقم الشيك</label>
+                            <input type="text" id="purchaseChequeNumber">
+                        </div>
+                        <div class="form-group">
+                            <label for="purchaseChequeDue">تاريخ الاستحقاق</label>
+                            <input type="date" id="purchaseChequeDue">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn">إضافة عملية شراء</button>
+                </form>
+                <table id="purchasesTable">
+                    <thead>
+                        <tr>
+                            <th>رقم الفاتورة</th>
+                            <th>المورد</th>
+                            <th>المنتج</th>
+                            <th>الكمية</th>
+                            <th>السعر</th>
+                            <th>الإجمالي</th>
+                            <th>طريقة الدفع</th>
+                            <th>التاريخ</th>
+                            <th>إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="8">لا توجد بيانات</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- Payments Management Section -->
+            <div id="payments" class="section">
+                <h3>إدارة الدفعات</h3>
+                <form onsubmit="event.preventDefault(); addPayment();">
+                    <div class="form-group">
+                        <label for="paymentEntity">العميل / المورد</label>
+                        <select id="paymentEntity" required>
+                            <option value="" disabled selected>اختر عميل أو مورد</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="paymentDesc">وصف الدفعة</label>
+                        <input type="text" id="paymentDesc" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="paymentAmount">المبلغ</label>
+                        <input type="number" id="paymentAmount" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="paymentDate">التاريخ</label>
+                        <input type="date" id="paymentDate" required>
+                    </div>
+                    <button type="submit" class="btn">إضافة دفعة</button>
+                </form>
+                <table id="paymentsTable">
+                    <thead>
+                        <tr>
+                            <th>العميل/المورد</th>
+                            <th>الوصف</th>
+                            <th>المبلغ</th>
+                            <th>التاريخ</th>
+                            <th>إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="5">لا توجد بيانات</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- Reports Management Section -->
+            <div id="reports" class="section">
+                <h3>إدارة التقارير</h3>
+                <p>اختر نوع التقرير لإنتاجه (غير متوفر حاليا):</p>
+                <select>
+                    <option>تقرير المبيعات</option>
+                    <option>تقرير المشتريات</option>
+                    <option>تقرير المخزون</option>
+                    <option>تقرير الأرباح والخسائر</option>
+                </select>
+                <button class="btn" style="margin-top: 10px;">عرض التقرير</button>
+            </div>
+            <!-- Account Statement Section -->
+            <div id="statements" class="section">
+                <h3>إدارة كشف الحساب</h3>
+                <form onsubmit="event.preventDefault(); showStatement();">
+                    <div class="form-group">
+                        <label for="statementClient">اسم العميل أو المورد</label>
+                        <input type="text" id="statementClient" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="statementStart">تاريخ من</label>
+                        <input type="date" id="statementStart" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="statementEnd">تاريخ إلى</label>
+                        <input type="date" id="statementEnd" required>
+                    </div>
+                    <button type="submit" class="btn">عرض كشف الحساب</button>
+                </form>
+                <div id="statementOutput" style="margin-top: 20px;"></div>
+            </div>
+            <!-- User Management Section -->
+            <div id="users" class="section">
+                <h3>إدارة المستخدمين</h3>
+                <form onsubmit="event.preventDefault(); addUser();">
+                    <div class="form-group">
+                        <label for="userName">اسم المستخدم</label>
+                        <input type="text" id="userName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="userEmail">البريد الإلكتروني</label>
+                        <input type="email" id="userEmail" required>
+                    </div>
+                <div class="form-group">
+                    <label for="userPassword">كلمة المرور</label>
+                    <input type="password" id="userPassword" required>
+                </div>
+                    <div class="form-group">
+                        <label for="userRole">الدور</label>
+                        <select id="userRole" required>
+                            <option value="admin">مسؤول</option>
+                            <option value="user">مستخدم</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn">إضافة مستخدم</button>
+                </form>
+                <table id="usersTable">
+                    <thead>
+                        <tr>
+                            <th>الاسم</th>
+                            <th>البريد الإلكتروني</th>
+                            <th>الدور</th>
+                            <th>الصلاحيات</th>
+                            <th>إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="5">لا توجد بيانات</td></tr>
+                    </tbody>
+                </table>
+                <!-- Permissions customization section -->
+                <div style="margin-top: 20px;">
+                    <h4>تخصيص صلاحيات المسؤول</h4>
+                    <div id="adminPermissionsSection" class="form-group">
+                        <label><input type="checkbox" name="adminPermissions" value="customers" checked> إدارة العملاء</label>
+                        <label><input type="checkbox" name="adminPermissions" value="suppliers" checked> إدارة الموردين</label>
+                        <label><input type="checkbox" name="adminPermissions" value="sales" checked> عمليات البيع</label>
+                        <label><input type="checkbox" name="adminPermissions" value="purchases" checked> عمليات الشراء</label>
+                        <label><input type="checkbox" name="adminPermissions" value="payments" checked> الدفعات</label>
+                        <label><input type="checkbox" name="adminPermissions" value="reports" checked> التقارير</label>
+                        <label><input type="checkbox" name="adminPermissions" value="statements" checked> كشف الحساب</label>
+                        <label><input type="checkbox" name="adminPermissions" value="users" checked> إدارة المستخدمين</label>
+                        <label><input type="checkbox" name="adminPermissions" value="inventory" checked> إدارة المخازن</label>
+                    </div>
+                    <button onclick="updateAdminPermissions()" class="btn">حفظ صلاحيات المسؤول</button>
+                    <h4 style="margin-top: 20px;">تخصيص صلاحيات المستخدم</h4>
+                    <div id="userPermissionsSection" class="form-group">
+                        <label><input type="checkbox" name="userPermissions" value="customers"> إدارة العملاء</label>
+                        <label><input type="checkbox" name="userPermissions" value="suppliers"> إدارة الموردين</label>
+                        <label><input type="checkbox" name="userPermissions" value="sales" checked> عمليات البيع</label>
+                        <label><input type="checkbox" name="userPermissions" value="purchases" checked> عمليات الشراء</label>
+                        <label><input type="checkbox" name="userPermissions" value="payments" checked> الدفعات</label>
+                        <label><input type="checkbox" name="userPermissions" value="reports" checked> التقارير</label>
+                        <label><input type="checkbox" name="userPermissions" value="statements" checked> كشف الحساب</label>
+                        <label><input type="checkbox" name="userPermissions" value="users"> إدارة المستخدمين</label>
+                        <label><input type="checkbox" name="userPermissions" value="inventory"> إدارة المخازن</label>
+                    </div>
+                    <button onclick="updateUserPermissions()" class="btn">حفظ صلاحيات المستخدم</button>
+                </div>
+            </div>
+            <!-- Inventory Management Section -->
+            <div id="inventory" class="section">
+                <h3>إدارة المخازن</h3>
+                <form onsubmit="event.preventDefault(); addInventory();">
+                    <div class="form-group">
+                        <label for="inventoryName">اسم المنتج</label>
+                        <input type="text" id="inventoryName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="inventoryQty">الكمية</label>
+                        <input type="number" id="inventoryQty" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="inventoryPurchasePrice">سعر الشراء</label>
+                        <input type="number" id="inventoryPurchasePrice" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="inventorySalePrice">سعر البيع</label>
+                        <input type="number" id="inventorySalePrice" required>
+                    </div>
+                    <button type="submit" class="btn">إضافة إلى المخزون</button>
+                </form>
+                <table id="inventoryTable">
+                    <thead>
+                        <tr>
+                            <th>اسم المنتج</th>
+                            <th>الكمية</th>
+                            <th>سعر الشراء</th>
+                            <th>سعر البيع</th>
+                            <th>إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="5">لا توجد بيانات</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- Cheques Management Section -->
+            <div id="chequesSection" class="section">
+                <h3>إدارة الشيكات</h3>
+                <!-- نموذج لإضافة شيك يدويًا لعميل أو مورد -->
+                <div class="form-group">
+                    <label for="chequeType">نوع العملية</label>
+                    <select id="chequeType" onchange="updateChequeNameDropdown()">
+                        <option value="sale">بيع (عميل)</option>
+                        <option value="purchase">شراء (مورد)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="chequeName">الاسم</label>
+                    <select id="chequeName">
+                        <!-- سيتم تعبئة الخيارات تلقائياً -->
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="chequeInvoice">رقم الفاتورة (اختياري)</label>
+                    <input type="text" id="chequeInvoice">
+                </div>
+                <div class="form-group">
+                    <label for="chequeNumberInput">رقم الشيك</label>
+                    <input type="text" id="chequeNumberInput">
+                </div>
+                <div class="form-group">
+                    <label for="chequeAmountInput">المبلغ</label>
+                    <input type="number" id="chequeAmountInput" min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label for="chequeDueDateInput">تاريخ الاستحقاق</label>
+                    <input type="date" id="chequeDueDateInput">
+                </div>
+                <div class="form-group">
+                    <label for="chequeStatus">الحالة</label>
+                    <select id="chequeStatus">
+                        <option value="غير مدفوعة">غير مدفوعة</option>
+                        <option value="مدفوعة">مدفوعة</option>
+                    </select>
+                </div>
+                <button class="btn" onclick="addCheque()">إضافة شيك</button>
+                <!-- جدول عرض الشيكات الحالية -->
+                <table id="chequesTable" style="margin-top:20px;">
+                    <thead>
+                        <tr>
+                            <th>النوع</th>
+                            <th>رقم الفاتورة</th>
+                            <th>الاسم</th>
+                            <th>رقم الشيك</th>
+                            <th>المبلغ</th>
+                            <th>تاريخ الاستحقاق</th>
+                            <th>الحالة</th>
+                            <th>إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="8">لا توجد بيانات</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Backup Management Section -->
+            <div id="backup" class="section">
+                <h3>إدارة النسخ الاحتياطية</h3>
+                <button class="btn" onclick="exportData()">تصدير البيانات</button>
+                <div style="margin-top: 10px;">
+                    <label for="importFile">استيراد البيانات</label>
+                    <input type="file" id="importFile" accept=".json" onchange="importData(event)">
+                </div>
+                <p style="margin-top:10px;">يمكنك استخدام هذه الخيارات لنسخ نسخة احتياطية من بياناتك أو تحميل نسخة محفوظة مسبقًا من القرص الخارجي أو الهاتف.</p>
+            </div>
+        </div>
+    </div>
+    <script>
+        // Lists to store customers and suppliers
+        let customersList = [];
+        let suppliersList = [];
+        // Inventory map
+        let inventoryMap = {};
+        // Counters for generating automatic invoice numbers
+        let saleInvoiceCounter = 1;
+        let purchaseInvoiceCounter = 1;
+        // Arrays to store transaction records for generating account statements
+        let salesRecords = [];
+        let purchaseRecords = [];
+        let paymentRecords = [];
+        // Array to store cheque payments (for sales and purchases)
+        let chequeRecords = [];
+        // Logged in user (null until login)
+        let currentUser = null;
+        // Permissions lists for admin and user roles
+        // By default admin has access to all sections
+        let adminPermissions = ['customers','suppliers','sales','purchases','payments','reports','statements','users','inventory','cheques','backup'];
+        // Default user permissions (limited access)
+        let userPermissions = ['sales','purchases','payments','reports','statements','cheques','backup'];
+        // Store user records with permissions
+        let userRecords = [];
+
+        /*
+         * Persist data locally using browser localStorage so the application
+         * continues to work when offline and keeps its state between sessions.
+         * saveData() serializes important data structures to localStorage.  
+         * loadData() restores them on page load.  
+         */
+        function saveData() {
+            try {
+                localStorage.setItem('customersList', JSON.stringify(customersList));
+                localStorage.setItem('suppliersList', JSON.stringify(suppliersList));
+                localStorage.setItem('inventoryMap', JSON.stringify(inventoryMap));
+                localStorage.setItem('salesRecords', JSON.stringify(salesRecords));
+                localStorage.setItem('purchaseRecords', JSON.stringify(purchaseRecords));
+                localStorage.setItem('paymentRecords', JSON.stringify(paymentRecords));
+                localStorage.setItem('userRecords', JSON.stringify(userRecords));
+                localStorage.setItem('saleInvoiceCounter', saleInvoiceCounter.toString());
+                localStorage.setItem('purchaseInvoiceCounter', purchaseInvoiceCounter.toString());
+                localStorage.setItem('adminPermissions', JSON.stringify(adminPermissions));
+                localStorage.setItem('userPermissions', JSON.stringify(userPermissions));
+                localStorage.setItem('chequeRecords', JSON.stringify(chequeRecords));
+                if (currentUser) {
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                } else {
+                    localStorage.removeItem('currentUser');
+                }
+            } catch (e) {
+                console.warn('Failed to save data:', e);
+            }
+        }
+
+        function loadData() {
+            try {
+                const storedCustomers = localStorage.getItem('customersList');
+                if (storedCustomers) customersList = JSON.parse(storedCustomers);
+                const storedSuppliers = localStorage.getItem('suppliersList');
+                if (storedSuppliers) suppliersList = JSON.parse(storedSuppliers);
+                const storedInventory = localStorage.getItem('inventoryMap');
+                if (storedInventory) inventoryMap = JSON.parse(storedInventory);
+                const storedSales = localStorage.getItem('salesRecords');
+                if (storedSales) salesRecords = JSON.parse(storedSales);
+                const storedPurchases = localStorage.getItem('purchaseRecords');
+                if (storedPurchases) purchaseRecords = JSON.parse(storedPurchases);
+                const storedPayments = localStorage.getItem('paymentRecords');
+                if (storedPayments) paymentRecords = JSON.parse(storedPayments);
+                const storedUsers = localStorage.getItem('userRecords');
+                if (storedUsers) userRecords = JSON.parse(storedUsers);
+                const storedSaleCounter = localStorage.getItem('saleInvoiceCounter');
+                if (storedSaleCounter) saleInvoiceCounter = parseInt(storedSaleCounter) || 1;
+                const storedPurchaseCounter = localStorage.getItem('purchaseInvoiceCounter');
+                if (storedPurchaseCounter) purchaseInvoiceCounter = parseInt(storedPurchaseCounter) || 1;
+                const storedAdminPerms = localStorage.getItem('adminPermissions');
+                if (storedAdminPerms) adminPermissions = JSON.parse(storedAdminPerms);
+                const storedUserPerms = localStorage.getItem('userPermissions');
+                if (storedUserPerms) userPermissions = JSON.parse(storedUserPerms);
+                const storedCheques = localStorage.getItem('chequeRecords');
+                if (storedCheques) chequeRecords = JSON.parse(storedCheques);
+                const storedCurrentUser = localStorage.getItem('currentUser');
+                if (storedCurrentUser) currentUser = JSON.parse(storedCurrentUser);
+            } catch (e) {
+                console.warn('Failed to load data:', e);
+            }
+        }
+        function showSection(sectionId) {
+            const sections = document.querySelectorAll('.section');
+            sections.forEach(sec => sec.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => item.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+        }
+        function updateDropdowns() {
+            // Update customer dropdown for sales
+            const custSelect = document.getElementById('saleCustomerSelect');
+            const selectedCust = custSelect.value;
+            custSelect.innerHTML = '<option value="" disabled selected>اختر عميل</option>';
+            customersList.forEach(cust => {
+                const option = document.createElement('option');
+                option.value = cust;
+                option.textContent = cust;
+                if (cust === selectedCust) option.selected = true;
+                custSelect.appendChild(option);
+            });
+            // Update supplier dropdown for purchases
+            const supSelect = document.getElementById('purchaseSupplierSelect');
+            const selectedSup = supSelect.value;
+            supSelect.innerHTML = '<option value="" disabled selected>اختر مورد</option>';
+            suppliersList.forEach(sup => {
+                const option = document.createElement('option');
+                option.value = sup;
+                option.textContent = sup;
+                if (sup === selectedSup) option.selected = true;
+                supSelect.appendChild(option);
+            });
+            // Update payment entity dropdown with both customers and suppliers
+            const paySelect = document.getElementById('paymentEntity');
+            const selectedEntity = paySelect.value;
+            paySelect.innerHTML = '<option value="" disabled selected>اختر عميل أو مورد</option>';
+            customersList.forEach(cust => {
+                const option = document.createElement('option');
+                option.value = 'customer:' + cust;
+                option.textContent = 'عميل: ' + cust;
+                if (option.value === selectedEntity) option.selected = true;
+                paySelect.appendChild(option);
+            });
+            suppliersList.forEach(sup => {
+                const option = document.createElement('option');
+                option.value = 'supplier:' + sup;
+                option.textContent = 'مورد: ' + sup;
+                if (option.value === selectedEntity) option.selected = true;
+                paySelect.appendChild(option);
+            });
+        }
+        // Customer functions
+        function addCustomer() {
+            const name = document.getElementById('customerName').value;
+            const phone = document.getElementById('customerPhone').value;
+            const address = document.getElementById('customerAddress').value;
+            const table = document.getElementById('customerTable').querySelector('tbody');
+            if (table.rows.length === 1 && table.rows[0].cells[0].innerText.includes('لا توجد بيانات')) {
+                table.deleteRow(0);
+            }
+            const newRow = table.insertRow();
+            newRow.insertCell().innerText = name;
+            newRow.insertCell().innerText = phone;
+            newRow.insertCell().innerText = address;
+            const actionsCell = newRow.insertCell();
+            actionsCell.className = 'action-buttons';
+            actionsCell.innerHTML = `<button class="btn-edit">تعديل</button><button class="btn-delete">حذف</button>`;
+            customersList.push(name);
+            updateDropdowns();
+            document.getElementById('customerName').value = '';
+            document.getElementById('customerPhone').value = '';
+            document.getElementById('customerAddress').value = '';
+            // Persist data locally
+            saveData();
+        }
+        // Supplier functions
+        function addSupplier() {
+            const name = document.getElementById('supplierName').value;
+            const phone = document.getElementById('supplierPhone').value;
+            const address = document.getElementById('supplierAddress').value;
+            const table = document.getElementById('supplierTable').querySelector('tbody');
+            if (table.rows.length === 1 && table.rows[0].cells[0].innerText.includes('لا توجد بيانات')) {
+                table.deleteRow(0);
+            }
+            const newRow = table.insertRow();
+            newRow.insertCell().innerText = name;
+            newRow.insertCell().innerText = phone;
+            newRow.insertCell().innerText = address;
+            const actionsCell = newRow.insertCell();
+            actionsCell.className = 'action-buttons';
+            actionsCell.innerHTML = `<button class="btn-edit">تعديل</button><button class="btn-delete">حذف</button>`;
+            suppliersList.push(name);
+            updateDropdowns();
+            document.getElementById('supplierName').value = '';
+            document.getElementById('supplierPhone').value = '';
+            document.getElementById('supplierAddress').value = '';
+            // Persist data locally
+            saveData();
+        }
+        // Sales functions
+        function addSale() {
+            const customer = document.getElementById('saleCustomerSelect').value;
+            const item = document.getElementById('saleItem').value;
+            const quantity = parseFloat(document.getElementById('saleQuantity').value) || 0;
+            const price = parseFloat(document.getElementById('salePrice').value) || 0;
+            const total = quantity * price;
+            // Payment type and cheque details for sales
+            const paymentType = document.getElementById('salePaymentType').value;
+            const chequeNumber = document.getElementById('saleChequeNumber').value;
+            const chequeDueDate = document.getElementById('saleChequeDue').value;
+            // Use Date object for accurate filtering in statements
+            const dateObj = new Date();
+            const date = dateObj.toLocaleDateString('ar-EG');
+            const table = document.getElementById('salesTable').querySelector('tbody');
+            if (table.rows.length === 1 && table.rows[0].cells[0].innerText.includes('لا توجد بيانات')) {
+                table.deleteRow(0);
+            }
+            const newRow = table.insertRow();
+            // Generate and display an automatic invoice number
+            const invoiceNumber = saleInvoiceCounter++;
+            newRow.insertCell().innerText = invoiceNumber;
+            newRow.insertCell().innerText = customer;
+            newRow.insertCell().innerText = item;
+            newRow.insertCell().innerText = quantity;
+            newRow.insertCell().innerText = price;
+            newRow.insertCell().innerText = total;
+            // Insert payment type in Arabic for display
+            let paymentTypeDisplay;
+            switch (paymentType) {
+                case 'cash': paymentTypeDisplay = 'كاش'; break;
+                case 'delayed': paymentTypeDisplay = 'آجل'; break;
+                case 'cheque': paymentTypeDisplay = 'شيك'; break;
+                default: paymentTypeDisplay = paymentType; break;
+            }
+            newRow.insertCell().innerText = paymentTypeDisplay;
+            newRow.insertCell().innerText = date;
+            const actionsCell = newRow.insertCell();
+            actionsCell.className = 'action-buttons';
+            actionsCell.innerHTML = `<button class="btn-edit">تعديل</button><button class="btn-delete">حذف</button>`;
+            document.getElementById('saleCustomerSelect').value = '';
+            document.getElementById('saleItem').value = '';
+            document.getElementById('saleQuantity').value = '';
+            document.getElementById('salePrice').value = '';
+            // Reset cheque fields
+            document.getElementById('saleChequeNumber').value = '';
+            document.getElementById('saleChequeDue').value = '';
+            // Reset payment type to default (cash)
+            document.getElementById('salePaymentType').value = 'cash';
+            toggleSaleChequeFields();
+            updateInventoryForSale(item, quantity);
+
+            // Save record for statements (include payment type for reference)
+            salesRecords.push({invoice: invoiceNumber, customer: customer, item: item, quantity: quantity, price: price, total: total, paymentType: paymentType, date: dateObj});
+
+            // If payment type is cheque, create a cheque record
+            if (paymentType === 'cheque') {
+                chequeRecords.push({
+                    type: 'sale',
+                    invoice: invoiceNumber,
+                    name: customer,
+                    chequeNumber: chequeNumber,
+                    amount: total,
+                    dueDate: chequeDueDate,
+                    status: 'غير مدفوعة'
+                });
+                updateChequeTable();
+            }
+
+            // Update dashboard metrics after recording a sale (must occur after pushing to salesRecords)
+            updateDashboard();
+            // Persist data changes
+            saveData();
+        }
+        // Purchase functions
+        function addPurchase() {
+            const supplier = document.getElementById('purchaseSupplierSelect').value;
+            const item = document.getElementById('purchaseItem').value;
+            const quantity = parseFloat(document.getElementById('purchaseQuantity').value) || 0;
+            const price = parseFloat(document.getElementById('purchasePrice').value) || 0;
+            const total = quantity * price;
+            // Payment type and cheque details for purchases
+            const paymentType = document.getElementById('purchasePaymentType').value;
+            const chequeNumber = document.getElementById('purchaseChequeNumber').value;
+            const chequeDueDate = document.getElementById('purchaseChequeDue').value;
+            // Use Date object for accurate filtering in statements
+            const dateObj = new Date();
+            const date = dateObj.toLocaleDateString('ar-EG');
+            const table = document.getElementById('purchasesTable').querySelector('tbody');
+            if (table.rows.length === 1 && table.rows[0].cells[0].innerText.includes('لا توجد بيانات')) {
+                table.deleteRow(0);
+            }
+            const newRow = table.insertRow();
+            // Generate and display an automatic invoice number for purchases
+            const invoiceNumber = purchaseInvoiceCounter++;
+            newRow.insertCell().innerText = invoiceNumber;
+            newRow.insertCell().innerText = supplier;
+            newRow.insertCell().innerText = item;
+            newRow.insertCell().innerText = quantity;
+            newRow.insertCell().innerText = price;
+            newRow.insertCell().innerText = total;
+            // Insert payment type in Arabic for display
+            let paymentTypeDisplay;
+            switch (paymentType) {
+                case 'cash': paymentTypeDisplay = 'كاش'; break;
+                case 'delayed': paymentTypeDisplay = 'آجل'; break;
+                case 'cheque': paymentTypeDisplay = 'شيك'; break;
+                default: paymentTypeDisplay = paymentType; break;
+            }
+            newRow.insertCell().innerText = paymentTypeDisplay;
+            newRow.insertCell().innerText = date;
+            const actionsCell = newRow.insertCell();
+            actionsCell.className = 'action-buttons';
+            actionsCell.innerHTML = `<button class="btn-edit">تعديل</button><button class="btn-delete">حذف</button>`;
+            document.getElementById('purchaseSupplierSelect').value = '';
+            document.getElementById('purchaseItem').value = '';
+            document.getElementById('purchaseQuantity').value = '';
+            document.getElementById('purchasePrice').value = '';
+            // Reset cheque fields
+            document.getElementById('purchaseChequeNumber').value = '';
+            document.getElementById('purchaseChequeDue').value = '';
+            // Reset payment type to default (cash)
+            document.getElementById('purchasePaymentType').value = 'cash';
+            togglePurchaseChequeFields();
+            updateInventoryForPurchase(item, quantity, price);
+
+            // Save record for statements (include payment type for reference)
+            purchaseRecords.push({invoice: invoiceNumber, supplier: supplier, item: item, quantity: quantity, price: price, total: total, paymentType: paymentType, date: dateObj});
+
+            // If payment type is cheque, create a cheque record
+            if (paymentType === 'cheque') {
+                chequeRecords.push({
+                    type: 'purchase',
+                    invoice: invoiceNumber,
+                    name: supplier,
+                    chequeNumber: chequeNumber,
+                    amount: total,
+                    dueDate: chequeDueDate,
+                    status: 'غير مدفوعة'
+                });
+                updateChequeTable();
+            }
+
+            // Update dashboard metrics after recording a purchase (must occur after pushing to purchaseRecords)
+            updateDashboard();
+            // Persist data changes
+            saveData();
+        }
+        // Payments functions
+        function addPayment() {
+            const entity = document.getElementById('paymentEntity').value;
+            const desc = document.getElementById('paymentDesc').value;
+            const amount = parseFloat(document.getElementById('paymentAmount').value) || 0;
+            const dateInput = document.getElementById('paymentDate').value;
+            // Extract plain name and parse date
+            const entityName = entity.replace('customer:', '').replace('supplier:', '');
+            const dateObj = new Date(dateInput);
+            const dateStr = dateObj.toLocaleDateString('ar-EG');
+            const table = document.getElementById('paymentsTable').querySelector('tbody');
+            if (table.rows.length === 1 && table.rows[0].cells[0].innerText.includes('لا توجد بيانات')) {
+                table.deleteRow(0);
+            }
+            const newRow = table.insertRow();
+            newRow.insertCell().innerText = entityName;
+            newRow.insertCell().innerText = desc;
+            newRow.insertCell().innerText = amount;
+            newRow.insertCell().innerText = dateStr;
+            const actionsCell = newRow.insertCell();
+            actionsCell.className = 'action-buttons';
+            actionsCell.innerHTML = `<button class="btn-edit">تعديل</button><button class="btn-delete">حذف</button>`;
+            document.getElementById('paymentEntity').value = '';
+            document.getElementById('paymentDesc').value = '';
+            document.getElementById('paymentAmount').value = '';
+            document.getElementById('paymentDate').value = '';
+
+            // Save record for statements
+            paymentRecords.push({entity: entityName, desc: desc, amount: amount, date: dateObj});
+
+            // Update dashboard metrics after recording a payment
+            updateDashboard();
+            // Persist data changes
+            saveData();
+        }
+        // User functions
+        function addUser() {
+            const name = document.getElementById('userName').value;
+            const email = document.getElementById('userEmail').value;
+            const password = document.getElementById('userPassword').value;
+            const role = document.getElementById('userRole').value;
+            const table = document.getElementById('usersTable').querySelector('tbody');
+            if (table.rows.length === 1 && table.rows[0].cells[0].innerText.includes('لا توجد بيانات')) {
+                table.deleteRow(0);
+            }
+            // Determine permissions based on role
+            let permissions = [];
+            if (role === 'admin') {
+                permissions = adminPermissions.slice();
+            } else {
+                permissions = userPermissions.slice();
+            }
+            // Save user record (including password)
+            userRecords.push({name: name, email: email, password: password, role: role, permissions: permissions});
+            const newRow = table.insertRow();
+            newRow.insertCell().innerText = name;
+            newRow.insertCell().innerText = email;
+            // Display role label in Arabic
+            newRow.insertCell().innerText = role === 'admin' ? 'مسؤول' : 'مستخدم';
+            // Display permissions as comma-separated Arabic section names
+            const permNames = permissions.map(code => {
+                switch(code) {
+                    case 'customers': return 'العملاء';
+                    case 'suppliers': return 'الموردين';
+                    case 'sales': return 'البيع';
+                    case 'purchases': return 'الشراء';
+                    case 'payments': return 'الدفعات';
+                    case 'reports': return 'التقارير';
+                    case 'statements': return 'كشف الحساب';
+                    case 'users': return 'المستخدمين';
+                    case 'inventory': return 'المخازن';
+                    default: return code;
+                }
+            });
+            newRow.insertCell().innerText = permNames.join(', ');
+            const actionsCell = newRow.insertCell();
+            actionsCell.className = 'action-buttons';
+            actionsCell.innerHTML = `<button class="btn-edit">تعديل</button><button class="btn-delete">حذف</button>`;
+            document.getElementById('userName').value = '';
+            document.getElementById('userEmail').value = '';
+            document.getElementById('userPassword').value = '';
+            document.getElementById('userRole').value = 'admin';
+            // Persist user records and permissions
+            saveData();
+        }
+        // Inventory functions
+        function addInventory() {
+            const name = document.getElementById('inventoryName').value;
+            const qty = parseFloat(document.getElementById('inventoryQty').value) || 0;
+            const purchasePrice = parseFloat(document.getElementById('inventoryPurchasePrice').value) || 0;
+            const salePrice = parseFloat(document.getElementById('inventorySalePrice').value) || 0;
+            if (!name) return;
+            if (!inventoryMap[name]) {
+                inventoryMap[name] = {quantity: qty, purchasePrice: purchasePrice, salePrice: salePrice};
+            } else {
+                inventoryMap[name].quantity += qty;
+                inventoryMap[name].purchasePrice = purchasePrice;
+                inventoryMap[name].salePrice = salePrice;
+            }
+            updateInventoryTable();
+            document.getElementById('inventoryName').value = '';
+            document.getElementById('inventoryQty').value = '';
+            document.getElementById('inventoryPurchasePrice').value = '';
+            document.getElementById('inventorySalePrice').value = '';
+            // Persist inventory changes
+            saveData();
+        }
+        function updateInventoryTable() {
+            const tableBody = document.getElementById('inventoryTable').querySelector('tbody');
+            tableBody.innerHTML = '';
+            const items = Object.keys(inventoryMap);
+            if (items.length === 0) {
+                const row = tableBody.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 5;
+                cell.innerText = 'لا توجد بيانات';
+                return;
+            }
+            items.forEach(itemName => {
+                const data = inventoryMap[itemName];
+                const row = tableBody.insertRow();
+                row.insertCell().innerText = itemName;
+                row.insertCell().innerText = data.quantity;
+                row.insertCell().innerText = data.purchasePrice;
+                row.insertCell().innerText = data.salePrice;
+                const actionCell = row.insertCell();
+                actionCell.className = 'action-buttons';
+                actionCell.innerHTML = `<button class="btn-delete" onclick="deleteInventoryItem('${encodeURIComponent(itemName)}')">حذف</button>`;
+            });
+        }
+        function deleteInventoryItem(encodedName) {
+            const name = decodeURIComponent(encodedName);
+            delete inventoryMap[name];
+            updateInventoryTable();
+            // Persist inventory changes
+            saveData();
+        }
+        function updateInventoryForSale(item, qty) {
+            if (!item) return;
+            if (!inventoryMap[item]) {
+                inventoryMap[item] = {quantity: -qty, purchasePrice: 0, salePrice: 0};
+            } else {
+                inventoryMap[item].quantity -= qty;
+            }
+            updateInventoryTable();
+            // Persist inventory changes
+            saveData();
+        }
+        function updateInventoryForPurchase(item, qty, price) {
+            if (!item) return;
+            if (!inventoryMap[item]) {
+                inventoryMap[item] = {quantity: qty, purchasePrice: price, salePrice: 0};
+            } else {
+                inventoryMap[item].quantity += qty;
+                inventoryMap[item].purchasePrice = price;
+            }
+            updateInventoryTable();
+            // Persist inventory changes
+            saveData();
+        }
+
+        // Update dashboard metrics for daily sales, purchases and profits
+        function updateDashboard() {
+            const today = new Date();
+            const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+            const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+            let salesTotal = 0;
+            let purchasesTotal = 0;
+            let expensesTotal = 0;
+            // Sum sales
+            salesRecords.forEach(rec => {
+                if (rec.date >= startOfDay && rec.date <= endOfDay) {
+                    salesTotal += rec.total;
+                }
+            });
+            // Sum purchases
+            purchaseRecords.forEach(rec => {
+                if (rec.date >= startOfDay && rec.date <= endOfDay) {
+                    purchasesTotal += rec.total;
+                }
+            });
+            // Sum expenses/payments
+            paymentRecords.forEach(rec => {
+                if (rec.date >= startOfDay && rec.date <= endOfDay) {
+                    expensesTotal += rec.amount;
+                }
+            });
+            const profit = salesTotal - purchasesTotal - expensesTotal;
+            // Update DOM values
+            const salesElem = document.getElementById('dailySales');
+            const purchasesElem = document.getElementById('dailyPurchases');
+            const profitElem = document.getElementById('dailyProfit');
+            if (salesElem) salesElem.innerText = salesTotal.toFixed(2);
+            if (purchasesElem) purchasesElem.innerText = purchasesTotal.toFixed(2);
+            if (profitElem) profitElem.innerText = profit.toFixed(2);
+        }
+        // Update admin permissions based on selected checkboxes
+        function updateAdminPermissions() {
+            adminPermissions = Array.from(document.querySelectorAll('input[name="adminPermissions"]:checked')).map(cb => cb.value);
+            // Persist updated permissions
+            saveData();
+            alert('تم حفظ صلاحيات المسؤول');
+        }
+        // Update user permissions based on selected checkboxes
+        function updateUserPermissions() {
+            userPermissions = Array.from(document.querySelectorAll('input[name="userPermissions"]:checked')).map(cb => cb.value);
+            // Persist updated permissions
+            saveData();
+            alert('تم حفظ صلاحيات المستخدم');
+        }
+
+        // Toggle visibility of cheque fields in sales form based on payment type
+        function toggleSaleChequeFields() {
+            const type = document.getElementById('salePaymentType').value;
+            const fields = document.getElementById('saleChequeFields');
+            fields.style.display = (type === 'cheque') ? 'block' : 'none';
+        }
+
+        // Toggle visibility of cheque fields in purchase form based on payment type
+        function togglePurchaseChequeFields() {
+            const type = document.getElementById('purchasePaymentType').value;
+            const fields = document.getElementById('purchaseChequeFields');
+            fields.style.display = (type === 'cheque') ? 'block' : 'none';
+        }
+
+        // Update the cheques management table
+        function updateChequeTable() {
+            const tbody = document.getElementById('chequesTable').querySelector('tbody');
+            tbody.innerHTML = '';
+            if (!chequeRecords || chequeRecords.length === 0) {
+                const row = tbody.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 8;
+                cell.innerText = 'لا توجد بيانات';
+                return;
+            }
+            chequeRecords.forEach((rec, index) => {
+                const row = tbody.insertRow();
+                row.insertCell().innerText = rec.type === 'sale' ? 'بيع' : 'شراء';
+                row.insertCell().innerText = rec.invoice;
+                row.insertCell().innerText = rec.name;
+                row.insertCell().innerText = rec.chequeNumber || '';
+                row.insertCell().innerText = rec.amount;
+                row.insertCell().innerText = rec.dueDate ? new Date(rec.dueDate).toLocaleDateString('ar-EG') : '';
+                row.insertCell().innerText = rec.status;
+                const actionsCell = row.insertCell();
+                actionsCell.className = 'action-buttons';
+                let buttons = '';
+                if (rec.status === 'غير مدفوعة') {
+                    buttons += `<button class="btn-edit" onclick="markChequePaid(${index})">تسوية</button>`;
+                }
+                // أضف زر التعديل لتحديث بيانات الشيك
+                buttons += `<button class="btn-edit" onclick="editCheque(${index})">تعديل</button>`;
+                buttons += `<button class="btn-delete" onclick="deleteCheque(${index})">حذف</button>`;
+                actionsCell.innerHTML = buttons;
+            });
+        }
+
+        // Mark a cheque as paid
+        function markChequePaid(idx) {
+            if (chequeRecords[idx]) {
+                chequeRecords[idx].status = 'مدفوعة';
+                updateChequeTable();
+                saveData();
+            }
+        }
+
+        // Delete a cheque record
+        function deleteCheque(idx) {
+            if (chequeRecords[idx]) {
+                chequeRecords.splice(idx, 1);
+                updateChequeTable();
+                saveData();
+            }
+        }
+
+        // تحديث قائمة الأسماء حسب نوع الشيك (بيع يعني العملاء، شراء يعني الموردين)
+        function updateChequeNameDropdown() {
+            const typeSelect = document.getElementById('chequeType');
+            const nameSelect = document.getElementById('chequeName');
+            if (!typeSelect || !nameSelect) return;
+            const type = typeSelect.value;
+            // مسح الخيارات الحالية
+            nameSelect.innerHTML = '';
+            // اختيار القائمة المناسبة للاسماء
+            const names = (type === 'sale') ? customersList : suppliersList;
+            // إضافة خيار افتراضي
+            const defaultOption = document.createElement('option');
+            defaultOption.value = '';
+            defaultOption.innerText = 'اختر';
+            nameSelect.appendChild(defaultOption);
+            names.forEach(name => {
+                const option = document.createElement('option');
+                option.value = name;
+                option.innerText = name;
+                nameSelect.appendChild(option);
+            });
+        }
+
+        // إضافة سجل شيك يدويًا
+        function addCheque() {
+            const type = document.getElementById('chequeType').value;
+            const name = document.getElementById('chequeName').value;
+            const invoice = document.getElementById('chequeInvoice').value || '';
+            const number = document.getElementById('chequeNumberInput').value;
+            const amount = parseFloat(document.getElementById('chequeAmountInput').value) || 0;
+            const dueDate = document.getElementById('chequeDueDateInput').value;
+            const status = document.getElementById('chequeStatus').value;
+            if (!name) {
+                alert('يرجى اختيار اسم العميل أو المورد');
+                return;
+            }
+            chequeRecords.push({
+                type: type,
+                invoice: invoice,
+                name: name,
+                chequeNumber: number,
+                amount: amount,
+                dueDate: dueDate,
+                status: status
+            });
+            // إعادة تعيين الحقول
+            document.getElementById('chequeInvoice').value = '';
+            document.getElementById('chequeNumberInput').value = '';
+            document.getElementById('chequeAmountInput').value = '';
+            document.getElementById('chequeDueDateInput').value = '';
+            document.getElementById('chequeStatus').value = 'غير مدفوعة';
+            updateChequeTable();
+            saveData();
+        }
+
+        // تعديل سجل شيك موجود
+        function editCheque(idx) {
+            const rec = chequeRecords[idx];
+            if (!rec) return;
+            const newNumber = prompt('أدخل رقم الشيك الجديد:', rec.chequeNumber || '');
+            if (newNumber !== null) {
+                rec.chequeNumber = newNumber;
+            }
+            const newAmountStr = prompt('أدخل المبلغ الجديد:', rec.amount);
+            if (newAmountStr !== null) {
+                const newAmount = parseFloat(newAmountStr);
+                if (!isNaN(newAmount)) {
+                    rec.amount = newAmount;
+                }
+            }
+            const newDate = prompt('أدخل تاريخ الاستحقاق الجديد (YYYY-MM-DD):', rec.dueDate || '');
+            if (newDate !== null) {
+                rec.dueDate = newDate;
+            }
+            const newStatus = prompt('أدخل الحالة (غير مدفوعة أو مدفوعة):', rec.status);
+            if (newStatus !== null && (newStatus === 'غير مدفوعة' || newStatus === 'مدفوعة')) {
+                rec.status = newStatus;
+            }
+            updateChequeTable();
+            saveData();
+        }
+
+        // Apply user permissions to hide/show navigation items based on current user
+        function applyUserPermissions() {
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => {
+                const sectionCode = item.getAttribute('data-section');
+                // Always show dashboard
+                if (!sectionCode || sectionCode === 'dashboard') {
+                    item.style.display = 'flex';
+                // Always show cheques and backup sections regardless of stored permissions
+                } else if (sectionCode === 'cheques' || sectionCode === 'backup') {
+                    item.style.display = 'flex';
+                } else if (currentUser && currentUser.permissions && currentUser.permissions.includes(sectionCode)) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        // Handle user login
+        function loginUser() {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            // search by name or email
+            const user = userRecords.find(u => (u.name === username || u.email === username) && u.password === password);
+            if (user) {
+                currentUser = {...user};
+                saveData();
+                document.getElementById('loginMessage').innerText = '';
+                document.getElementById('loginSection').style.display = 'none';
+                document.getElementById('appWrapper').style.display = 'flex';
+                applyUserPermissions();
+            } else {
+                document.getElementById('loginMessage').innerText = 'بيانات الدخول غير صحيحة';
+            }
+        }
+
+        // Export data as a JSON file for backup
+        function exportData() {
+            const data = {
+                customersList: customersList,
+                suppliersList: suppliersList,
+                inventoryMap: inventoryMap,
+                salesRecords: salesRecords,
+                purchaseRecords: purchaseRecords,
+                paymentRecords: paymentRecords,
+                userRecords: userRecords,
+                chequeRecords: chequeRecords,
+                adminPermissions: adminPermissions,
+                userPermissions: userPermissions,
+                saleInvoiceCounter: saleInvoiceCounter,
+                purchaseInvoiceCounter: purchaseInvoiceCounter
+            };
+            const blob = new Blob([JSON.stringify(data)], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'micropos_backup.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // Import data from a JSON file
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    customersList = imported.customersList || [];
+                    suppliersList = imported.suppliersList || [];
+                    inventoryMap = imported.inventoryMap || {};
+                    salesRecords = imported.salesRecords || [];
+                    purchaseRecords = imported.purchaseRecords || [];
+                    paymentRecords = imported.paymentRecords || [];
+                    userRecords = imported.userRecords || [];
+                    chequeRecords = imported.chequeRecords || [];
+                    adminPermissions = imported.adminPermissions || adminPermissions;
+                    userPermissions = imported.userPermissions || userPermissions;
+                    saleInvoiceCounter = imported.saleInvoiceCounter || 1;
+                    purchaseInvoiceCounter = imported.purchaseInvoiceCounter || 1;
+                    saveData();
+                    updateInventoryTable();
+                    updateDropdowns();
+                    updateDashboard();
+                    updateChequeTable();
+                    applyUserPermissions();
+                    alert('تم استيراد البيانات بنجاح');
+                } catch(err) {
+                    alert('فشل استيراد البيانات');
+                }
+            };
+            reader.readAsText(file);
+        }
+        // Generate account statement for a customer or supplier within a date range
+        function showStatement() {
+            const name = document.getElementById('statementClient').value;
+            const startValue = document.getElementById('statementStart').value;
+            const endValue = document.getElementById('statementEnd').value;
+            // Parse dates; include the entire end day
+            const startDate = startValue ? new Date(startValue) : null;
+            const endDate = endValue ? new Date(endValue) : null;
+            if (endDate) {
+                endDate.setHours(23, 59, 59, 999);
+            }
+            const outputDiv = document.getElementById('statementOutput');
+            outputDiv.innerHTML = '';
+            // Aggregate rows from sales, purchases and payments
+            const rows = [];
+            salesRecords.forEach(rec => {
+                if (rec.customer === name) {
+                    const recDate = rec.date;
+                    if ((!startDate || recDate >= startDate) && (!endDate || recDate <= endDate)) {
+                        rows.push({
+                            invoice: rec.invoice,
+                            type: 'بيع',
+                            desc: rec.item,
+                            quantity: rec.quantity,
+                            price: rec.price,
+                            total: rec.total,
+                            date: recDate.toLocaleDateString('ar-EG'),
+                            dateObj: recDate
+                        });
+                    }
+                }
+            });
+            purchaseRecords.forEach(rec => {
+                if (rec.supplier === name) {
+                    const recDate = rec.date;
+                    if ((!startDate || recDate >= startDate) && (!endDate || recDate <= endDate)) {
+                        rows.push({
+                            invoice: rec.invoice,
+                            type: 'شراء',
+                            desc: rec.item,
+                            quantity: rec.quantity,
+                            price: rec.price,
+                            total: rec.total,
+                            date: recDate.toLocaleDateString('ar-EG'),
+                            dateObj: recDate
+                        });
+                    }
+                }
+            });
+            paymentRecords.forEach(rec => {
+                if (rec.entity === name) {
+                    const recDate = rec.date;
+                    if ((!startDate || recDate >= startDate) && (!endDate || recDate <= endDate)) {
+                        rows.push({
+                            invoice: '-',
+                            type: 'دفعة',
+                            desc: rec.desc,
+                            quantity: '',
+                            price: '',
+                            total: rec.amount,
+                            date: recDate.toLocaleDateString('ar-EG'),
+                            dateObj: recDate
+                        });
+                    }
+                }
+            });
+            if (rows.length === 0) {
+                outputDiv.innerText = 'لا توجد بيانات لعرضها.';
+                return;
+            }
+            // Sort rows by date ascending
+            rows.sort((a, b) => {
+                return a.dateObj - b.dateObj;
+            });
+            // Create table
+            const table = document.createElement('table');
+            const thead = document.createElement('thead');
+            const headerRow = document.createElement('tr');
+            ['رقم الفاتورة','نوع العملية','المنتج/الوصف','الكمية','السعر','الإجمالي/المبلغ','التاريخ'].forEach(text => {
+                const th = document.createElement('th');
+                th.innerText = text;
+                headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+            const tbody = document.createElement('tbody');
+            rows.forEach(r => {
+                const tr = document.createElement('tr');
+                [r.invoice, r.type, r.desc, r.quantity, r.price, r.total, r.date].forEach(val => {
+                    const td = document.createElement('td');
+                    td.innerText = val;
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+            outputDiv.appendChild(table);
+        }
+        // Load persisted data from localStorage
+        loadData();
+        // If no users exist after loading data, create a default admin user to allow initial login
+        if (!userRecords || userRecords.length === 0) {
+            const defaultAdmin = {
+                name: 'admin',
+                email: 'admin',
+                password: 'admin',
+                role: 'admin',
+                permissions: adminPermissions.slice()
+            };
+            userRecords.push(defaultAdmin);
+            // Persist default user
+            saveData();
+        }
+        // Initialize tables and dropdowns on load
+        updateInventoryTable();
+        updateDropdowns();
+        // Initialize dashboard metrics on load
+        updateDashboard();
+        // Initialize cheques table on load
+        updateChequeTable();
+        // تهيئة قائمة أسماء الشيكات وفق نوع العملية
+        updateChequeNameDropdown();
+        // Show login overlay or main app based on whether a user is already logged in
+        if (currentUser) {
+            // If there is a current user stored in localStorage, hide login overlay and show app
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('appWrapper').style.display = 'flex';
+            applyUserPermissions();
+        } else {
+            // Otherwise, show login overlay and hide main app
+            document.getElementById('loginSection').style.display = 'flex';
+            document.getElementById('appWrapper').style.display = 'none';
+        }
+
+        // Toggle sidebar visibility on mobile
+        const toggleBtn = document.getElementById('toggleSidebarBtn');
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', function() {
+                const sidebar = document.querySelector('.sidebar');
+                sidebar.classList.toggle('active');
+            });
+        }
+
+        // Register service worker for offline caching (progressive web app)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('service-worker.js').catch(function(err) {
+                    console.warn('Service worker registration failed:', err);
+                });
+            });
+        }
+    </script>
+</body>
+</html>
